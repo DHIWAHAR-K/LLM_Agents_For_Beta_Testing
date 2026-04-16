@@ -20,6 +20,52 @@ Core capabilities:
 - Safety-aware action validation and structured turn logging.
 - Statistical experiment pipeline for reproducible research outputs.
 
+## Architecture
+
+High-level data flow from configuration through the multi-agent loop, browser automation, validation, and recorded outputs.
+
+```mermaid
+flowchart TB
+    subgraph config["Configuration"]
+        MC["config/model_config.yaml"]
+        PS["Personas / scenarios YAML"]
+        EY["experiments/configs/*.yaml"]
+    end
+
+    subgraph exec["Runtime"]
+        EN["main.py or experiments/runner.py"]
+        RUN["multi_agent_runner.py"]
+        COM["Multi-agent committee (3-round voting)"]
+        API["LLMClient: OpenAI / Google / Anthropic / xAI"]
+        PW["browser_adapter.py (Playwright)"]
+        VLD["validators.py"]
+    end
+
+    AUT["Application under test: aut_service.py"]
+
+    subgraph out["Outputs"]
+        CSV["Session logs + CSV"]
+        SQLITE[(experiments/results/experiments.db)]
+        ST["dashboard_app.py (Streamlit)"]
+    end
+
+    MC --> API
+    PS --> RUN
+    EY --> EN
+    EN --> RUN
+    RUN --> COM
+    COM --> API
+    RUN --> PW
+    PW --> AUT
+    COM --> VLD
+    VLD --> PW
+    PW -->|screenshots + state| COM
+    RUN --> CSV
+    EN --> SQLITE
+    SQLITE --> ST
+    CSV --> ST
+```
+
 ## Measured Results (From 84 Runs)
 
 Data source: `experiments/results/experiments.db`
