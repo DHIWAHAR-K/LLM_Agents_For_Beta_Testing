@@ -6,6 +6,12 @@
 
 This framework uses **multi-agent LLM committees** with **vision capabilities** (LLaVA) to test web applications through visible browser automation. Multiple agents analyze screenshots, discuss, and reach consensus on actions to take, simulating realistic user behavior while catching bugs and security vulnerabilities.
 
+## Demo
+
+[![Demo preview](media/demo-preview.gif)](media/demo.mp4)
+
+> The animated preview above is always visible in GitHub README view. Click it to open the full `demo.mp4`.
+
 ## Key Features
 
 - **Multi-Agent Committee**: 3+ LLaVA agents discuss and vote on actions
