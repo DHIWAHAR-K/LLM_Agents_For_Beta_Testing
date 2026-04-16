@@ -1,10 +1,6 @@
 # Multi-Agent Vision Beta Testing Framework
 
-> **NYU IDLS Course Project** - Automated beta testing using multiple LLaVA vision agents with committee-based decision making.
-
-## Overview
-
-This framework uses **multi-agent LLM committees** with **vision capabilities** (LLaVA) to test web applications through visible browser automation. Multiple agents analyze screenshots, discuss, and reach consensus on actions to take, simulating realistic user behavior while catching bugs and security vulnerabilities.
+An NYU IDLS research project for automated beta testing using multi-agent LLM committees with browser vision, consensus voting, and experiment-driven evaluation.
 
 ## Demo
 
@@ -12,318 +8,176 @@ This framework uses **multi-agent LLM committees** with **vision capabilities** 
 
 > The animated preview above is always visible in GitHub README view. Click it to open the full `demo.mp4`.
 
-## Key Features
+## What This Project Does
 
-- **Multi-Agent Committee**: 3+ LLaVA agents discuss and vote on actions
-- **Vision-Based Testing**: Agents analyze screenshots to understand UI
-- **Visible Browser**: Watch the testing happen in real-time
-- **Committee Discussion**: Agents see each other's proposals before voting
-- **Simplified Storage**: Single CSV file per session with all data
-- **Interactive Dashboard**: Streamlit UI to visualize results and agent proposals
-- **Security Testing**: Validates actions against SQL injection, XSS, etc.
+This framework runs end-to-end browser testing sessions where multiple AI agents inspect screenshots, propose actions, debate alternatives, and execute a consensus action through Playwright automation. It is designed for both practical application-under-test (AUT) testing and research-grade experimentation.
 
-## Architecture
+Core capabilities:
 
-```
-┌─────────────────────────────────────────────┐
-│           Multi-Agent Committee             │
-│  ┌──────┐  ┌──────┐  ┌──────┐             │
-│  │Agent1│  │Agent2│  │Agent3│  (LLaVA)    │
-│  └───┬──┘  └───┬──┘  └───┬──┘             │
-│      │         │         │                  │
-│      └─────────┼─────────┘                  │
-│                ▼                             │
-│         Consensus Vote                       │
-└─────────────────┬───────────────────────────┘
-                  │
-         ┌────────▼────────┐
-         │ Browser Adapter │  (Playwright - Visible)
-         │  + Screenshots  │
-         └────────┬────────┘
-                  │
-         ┌────────▼────────┐
-         │   Validators    │  (Security checks)
-         └────────┬────────┘
-                  │
-         ┌────────▼────────┐
-         │  CSV Storage    │
-         └────────┬────────┘
-                  │
-         ┌────────▼────────┐
-         │Streamlit Dashboard│
-         └─────────────────┘
+- Multi-agent committee decision making with a 3-round voting protocol.
+- Vision-enabled UI interaction through screenshot-grounded reasoning (via configured multimodal APIs—not LLaVA by default).
+- Persona-driven testing to diversify behavioral coverage.
+- Safety-aware action validation and structured turn logging.
+- Statistical experiment pipeline for reproducible research outputs.
+
+## Measured Results (From 84 Runs)
+
+Data source: `experiments/results/experiments.db`
+
+- Total runs: **84**
+- Overall task success rate: **89.5%**
+- Average turns per run: **8.13**
+- Mean latency: **0.87s** (P50: **0.71s**, P95: **1.92s**, P99: **2.16s**)
+- Total actions executed: **683**
+- Overall action success rate: **93.1%**
+
+### Key Findings
+
+- Multi-agent committees (2-4 agents) outperform single-agent runs (**91.7-100.0% vs 78.0%** success).
+- Committee agreement reaches **100%** for 2-4 agent configurations.
+- On WebShop benchmark tasks, the framework achieves **74.7%** success vs published GPT-3 baseline **50.1%** (**+24.6pp**).
+- Regression detection reaches **100%** success in evaluated scenarios.
+- OWASP Juice Shop security testing reaches **82.0%** success.
+
+### Experiment Snapshot
+
+| Experiment                | Runs | Success Rate | Avg Turns | Avg Latency |
+| ------------------------- | ---: | -----------: | --------: | ----------: |
+| Multi-Agent Scaling       |    9 |       100.0% |       4.0 |       0.46s |
+| Persona Diversity         |   27 |        92.2% |      12.6 |       0.25s |
+| Regression Detection      |   18 |       100.0% |       4.0 |       0.54s |
+| OWASP Juice Shop Security |   12 |        82.0% |      12.7 |       2.65s |
+| WebShop Task Success      |   18 |        74.7% |       4.6 |       1.16s |
+
+## End-to-End Workflow
+
+1. Define experiment configs in `experiments/configs/*.yaml`.
+2. Run orchestrated experiments via `experiments/runner.py`.
+3. Execute per-turn multi-agent testing sessions with browser automation.
+4. Collect turn-level and run-level metrics into SQLite.
+5. Run statistical analyses (t-tests, ANOVA, confidence intervals, effect sizes).
+6. Generate publication figures and integrate findings into the paper.
+
+### Committee Decision Protocol (Per Turn)
+
+1. **Round 1 — Independent proposals**: each agent proposes action + confidence.
+2. **Round 2 — Discussion/refinement**: agents review and revise proposals.
+3. **Round 3 — Consensus vote**: confidence-weighted aggregation selects final action.
+
+## Repository Structure
+
+```text
+LLM_Agents_For_Beta_Testing/
+├── app/                            # Core runtime framework
+│   ├── multi_agent_runner.py       # Session orchestration loop
+│   ├── multi_agent_committee.py    # 3-round voting protocol
+│   ├── browser_adapter.py          # Playwright integration
+│   ├── agent.py                    # Agent abstraction
+│   ├── llm_client.py               # Provider clients
+│   ├── validators.py               # Safety/action validation
+│   ├── storage.py                  # Session logging
+│   └── metrics.py                  # Runtime metrics utilities
+├── config/
+│   └── model_config.yaml           # Model + provider roster
+├── experiments/                    # Research infrastructure
+│   ├── configs/                    # Experiment YAML definitions
+│   ├── runner.py                   # Batch experiment orchestrator
+│   ├── metrics_collector.py        # Comprehensive metrics collection
+│   ├── analysis.py                 # Statistical analysis utilities
+│   ├── bug_injector.py             # Ground-truth bug management
+│   ├── regressions.py              # Regression test framework
+│   ├── generate_figures.py         # Paper figure generation
+│   ├── schema.sql                  # SQLite schema
+│   └── results/experiments.db      # Experimental results database
+├── personas/                       # Persona YAML files
+├── scenarios/                      # Scenario YAML files
+├── aut_service.py                  # FastAPI application under test
+├── main.py                         # Single-session entry point
+├── dashboard_app.py                # Streamlit dashboard
+├── media/                          # Demo assets for README
+└── README.md
 ```
 
 ## Quick Start
 
-### 1. Install Dependencies
+### 1) Install dependencies
 
 ```bash
 pip install -r requirements.txt
-
-# Install Playwright browsers
 playwright install chromium
 ```
 
-### 2. Install and Start Ollama with LLaVA
+### 2) Configure model providers
+
+Set provider keys in your environment as needed for OpenAI, Google, Anthropic, and xAI.
+
+The active model roster is loaded from `config/model_config.yaml`. Current defaults are:
+
+- `gpt-4o` (OpenAI)
+- `gemini-1.5-flash` (Google)
+- `gemini-2.5-flash` (Google)
+- `claude-opus-4-1` (Anthropic)
+- `grok-2-vision-1212` (xAI)
+
+The codebase can also talk to **Ollama** via an OpenAI-compatible API for local models, but the repository is **not** configured for LLaVA by default—edit `config/model_config.yaml` if you want to use local vision models.
+
+### 3) Start the application under test
 
 ```bash
-# Install Ollama (macOS)
-brew install ollama
-
-# Start Ollama service
-ollama serve
-
-# Pull LLaVA model (in another terminal)
-ollama pull llava
-```
-
-### 3. Start the Application Under Test
-
-```bash
-# Start the demo e-commerce app
 uvicorn aut_service:app --port 8000
-
-# Verify it's running
-curl http://localhost:8000/health
 ```
 
-### 4. Run a Test Session
+### 4) Run a single multi-agent testing session
 
-```bash
-# Run with default settings (3 agents, online_shopper persona)
-python main.py
-
-# Customize the test
-python main.py --persona personas/adversarial_attacker.yaml --agents 5
-```
-
-**What you'll see:**
-- Browser window opens (visible mode)
-- Agents discuss in console: "Agent 1 proposes...", "Agent 2 proposes..."
-- Consensus vote displayed
-- Actions executed in browser
-- CSV saved to `results/` folder
-
-### 5. View Results in Dashboard
-
-```bash
-# Launch Streamlit dashboard
-streamlit run dashboard_app.py
-
-# In browser: Upload the CSV from results/ folder
-```
-
-## Project Structure
-
-```
-LLM_Agents_For_Beta_Testing/
-├── app/
-│   ├── agent.py                    # LLM agent with vision support
-│   ├── browser_adapter.py          # Playwright automation + screenshots
-│   ├── html_parser.py              # Parse page elements
-│   ├── llm_client.py               # Ollama LLaVA client
-│   ├── multi_agent_committee.py    # Committee discussion protocol
-│   ├── multi_agent_runner.py       # Session orchestration
-│   ├── persona.py                  # YAML loaders
-│   ├── schemas.py                  # Pydantic models
-│   ├── storage.py                  # CSV storage
-│   └── validators.py               # Security checks
-├── config/
-│   └── model_config.yaml           # LLaVA configuration
-├── personas/
-│   ├── online_shopper.yaml         # Normal user
-│   ├── adversarial_attacker.yaml   # Security tester
-│   ├── price_manipulator.yaml      # Business logic tester
-│   └── ...
-├── scenarios/
-│   ├── ui_shopping_flow.yaml       # E-commerce test
-│   ├── security_commerce_test.yaml # Security test
-│   └── ...
-├── results/                        # Test results
-│   ├── {session_id}.csv           # Session data
-│   └── screenshots/               # Turn-by-turn screenshots
-│       └── {session_id}/
-│           ├── turn_1.png
-│           ├── turn_2.png
-│           └── ...
-├── aut_service.py                  # Demo e-commerce API
-├── config.py                       # Settings
-├── dashboard_app.py                # Streamlit dashboard
-├── main.py                         # CLI entry point
-└── requirements.txt
-
-```
-
-## Usage Examples
-
-### Basic Test
 ```bash
 python main.py
 ```
 
-### Custom Number of Agents
+Optional example:
+
 ```bash
-python main.py --agents 5
+python main.py --persona personas/adversarial_attacker.yaml --scenario scenarios/ui_shopping_flow.yaml --agents 4
 ```
 
-### Security Testing
-```bash
-python main.py \
-  --persona personas/adversarial_attacker.yaml \
-  --scenario scenarios/security_commerce_test.yaml
-```
+With `--agents 4`, the framework uses the first four configured models from `config/model_config.yaml`.
 
-### View Results
+### 5) Open the dashboard
+
 ```bash
 streamlit run dashboard_app.py
 ```
 
-## How It Works
+## Running Experiments
 
-### Multi-Agent Decision Process
+Run a configured experiment:
 
-Each turn follows this protocol:
-
-1. **Round 1: Independent Proposals**
-   - Each agent analyzes screenshot independently
-   - Proposes an action (navigate, click, fill, report)
-   - Assigns confidence score
-
-2. **Round 2: Discussion & Refinement**
-   - Agents see others' proposals
-   - Refine their decisions
-   - May change mind or confirm original
-
-3. **Round 3: Consensus Vote**
-   - Actions grouped by type + target
-   - Weighted vote by confidence scores
-   - Highest score wins
-
-4. **Validation**
-   - Schema validation
-   - Security checks (SQL injection, XSS, etc.)
-   - Goal alignment
-
-5. **Execution**
-   - Action executed in browser
-   - Screenshot captured
-   - Results logged to CSV
-
-## Dashboard Features
-
-The Streamlit dashboard provides:
-
-- **Metrics Cards**: Success rate, safety pass rate, latency
-- **Agent Agreement Chart**: How often agents agree over time
-- **Action Distribution**: Pie chart of action types
-- **Latency Analysis**: Bar chart per turn
-- **Turn-by-Turn Viewer**: Expandable sections showing:
-  - Screenshot
-  - Each agent's proposal
-  - Confidence scores
-  - Final consensus
-  - Validation results
-
-## CSV Output Format
-
-Each session generates a CSV with these columns:
-
-| Column | Description |
-|--------|-------------|
-| `session_id` | Unique session identifier |
-| `turn` | Turn number (1, 2, 3...) |
-| `timestamp` | ISO timestamp |
-| `action_type` | navigate, click, fill, report |
-| `action_target` | Target element/URL |
-| `screenshot_path` | Path to screenshot |
-| `agent_proposals` | JSON array of all agent proposals |
-| `consensus_action` | JSON of winning action |
-| `confidence_scores` | JSON of agent confidence scores |
-| `success` | Boolean - action succeeded |
-| `latency` | Response time in seconds |
-| `safety_pass` | Boolean - passed security checks |
-| `validators` | Semicolon-separated validation results |
-
-## Personas
-
-### Online Shopper (Default)
-- Browse products
-- Add to cart
-- Complete checkout
-- Normal user behavior
-
-### Adversarial Attacker
-- SQL injection attempts
-- XSS attacks
-- Command injection
-- Path traversal
-- Tests security boundaries
-
-### Price Manipulator
-- Negative prices
-- Zero prices
-- Excessive quantities
-- Business logic attacks
-
-## Configuration
-
-Edit `config/model_config.yaml`:
-
-```yaml
-model:
-  provider: ollama
-  base_url: http://localhost:11434/v1
-  name: llava
-  temperature: 0.2
-  max_retries: 2
-```
-
-Edit `config.py` for runtime settings:
-- `max_turns`: Maximum turns per session (default: 3)
-- `api_base_url`: AUT base URL (default: http://localhost:8000)
-
-## Troubleshooting
-
-### Ollama Connection Error
 ```bash
-# Check if Ollama is running
-ps aux | grep ollama
-
-# Start Ollama
-ollama serve
+python experiments/runner.py --config experiments/configs/experiment_1a_multi_agent_scaling.yaml
 ```
 
-### LLaVA Model Not Found
+Generate figures from the database:
+
 ```bash
-# Pull the model
-ollama pull llava
-
-# List available models
-ollama list
+python experiments/generate_figures.py
 ```
 
-### Browser Not Opening
-- Check that `headless=False` in `browser_adapter.py`
-- Ensure Playwright is installed: `playwright install chromium`
+Run statistical analysis (example):
 
-### Dashboard Not Showing Screenshots
-- Ensure screenshot paths in CSV are absolute or relative to dashboard location
-- Check that `results/screenshots/{session_id}/` directory exists
+```python
+from experiments.analysis import StatisticalAnalyzer
 
-## Research Context
+analyzer = StatisticalAnalyzer("experiments/results/experiments.db")
+# Example comparisons:
+# - single-agent vs multi-agent
+# - benchmark vs baseline
+```
 
-**Course**: Introduction to Deep Learning Systems (IDLS)  
-**Institution**: New York University  
-**Research Question**: Can multi-agent LLM committees with vision effectively replace human beta testers?
+## Reproducibility
 
-## Key Insights
-
-- **Multi-agent improves reliability**: Committee voting reduces hallucinations
-- **Vision enables UI testing**: LLaVA can understand visual interfaces
-- **Discussion refines decisions**: Agents change mind ~20% after seeing others' proposals
-- **Security testing works**: Successfully detects SQL injection, XSS attempts
-- **Visible browser aids debugging**: Watching tests helps understand agent behavior
+- Fixed seeds are used for controlled experimental runs.
+- Experiment settings are versioned in YAML configs.
+- Turn-by-turn logs and aggregate metrics are persisted in SQLite.
+- Figures are generated programmatically from recorded results.
 
 ## License
 
@@ -331,5 +185,5 @@ MIT License
 
 ## Authors
 
-- Dhiwahar Adhithya Kennady (dk5025)
-- Sumanth Bharadwaj Hachalli Karanam (sh8111)
+- Dhiwahar Adhithya Kennady (`dk5025`)
+- Sumanth Bharadwaj Hachalli Karanam (`sh8111`)
